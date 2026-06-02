@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - RH Portal</title>
+
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        
+        .page-content {
+            flex: 1;
+            padding: 30px 40px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
+        }
+
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            font-size: 13px;
+            color: #888;
+        }
+
+        
+        .btn-actualizar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            color: #1976D2;
+            border: 2px solid #1976D2;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-actualizar svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+        }
+
+        .btn-actualizar:hover {
+            background: #1976D2;
+            color: white;
+        }
+
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        
+        .kpi-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px 24px;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: #888;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+    
+        
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        
+        .chart-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+        }
+
+
+        .dona-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        
+        .dona-legend {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        
+        .legend-color {
+            width: 14px;
+            height: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        
+        .dona-canvas-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            max-height: 200px;
+        }
+
+        .dona-canvas-wrapper canvas {
+            max-width: 200px !important;
+            max-height: 200px !important;
+        }
+
+        
+        .chart-card-full {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        
+        .bar-canvas-wrapper {
+            position: relative;
+            height: 380px;
+        }
+
+        .charts-row-bottom {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .bar-canvas-wrapper-small {
+            position: relative;
+            height: 220px;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .page-content { padding: 20px; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-row,
+            .charts-row-bottom { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 500px) {
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+            .kpi-value { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    
+    {% include "navbar.html" %}
+
+
+    <!--  CONTENIDO PRINCIPAL -->
+    <div class="page-content">
+
+        <!-- ── Encabezado de la sección ── -->
+        <div class="page-header">
+            <div>
+                <h1>Dashboard General</h1>
+                <p>Resumen de métricas y analytics de recursos humanos</p>
+            </div>
+            <!-- Boton para ir a /upload y cambiar el Excel -->
+            <a href="/upload" class="btn-actualizar">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                </svg>
+                Actualizar CSV
+            </a>
+        </div>
+
+
+
+        <div class="kpi-grid">
+
+            <div class="kpi-card">
+                <div class="kpi-label">Total Empleados</div>
+                <div class="kpi-value">{{ kpis.total_empleados }}</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">Salario Promedio</div>
+                <div class="kpi-value">{{ kpis.salario_promedio }}</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">Tasa De Actividad</div>
+                <div class="kpi-value">{{ kpis.tasa_actividad }}</div>
+            </div>
+
+            <div class="kpi-card">
+                <div class="kpi-label">Antigüedad Media</div>
+                <div class="kpi-value">{{ kpis.antiguedad_media }}</div>
+            </div>
+
+        </div>
+
+
+        
+        <div class="charts-row">
+
+            <!-- DONA: Estado Empleado -->
+            <div class="chart-card">
+                <div class="chart-title">Estado Empleado</div>
+                <div class="dona-container">
+
+                    
+                    <div class="dona-legend" id="legend-estado"></div>
+
+                    
+                    <div class="dona-canvas-wrapper">
+                        <canvas id="donaEstado"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="chart-card">
+                <div class="chart-title">Tipo Contrato</div>
+                <div class="dona-container">
+                    <div class="dona-legend" id="legend-contrato"></div>
+                    <div class="dona-canvas-wrapper">
+                        <canvas id="donaContrato"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+        <div class="chart-card-full">
+            <div class="chart-title">Salario promedio por departamento (COP)</div>
+            <div class="bar-canvas-wrapper">
+                <canvas id="barrasSalario"></canvas>
+            </div>
+        </div>
+
+
+        <div class="charts-row-bottom">
+
+            
+            <div class="chart-card">
+                <div class="chart-title">Distribución por género</div>
+                <div class="dona-container">
+                    <div class="dona-legend" id="legend-genero"></div>
+                    <div class="dona-canvas-wrapper">
+                        <canvas id="donaGenero"></canvas>
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="chart-card">
+                <div class="chart-title">Nivel Educativo</div>
+                <div class="bar-canvas-wrapper-small">
+                    <canvas id="barrasEducativo"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div id="chart-data"
+        data-estado-labels='{{ dona_estado.labels | tojson }}'
+        data-estado-valores='{{ dona_estado.valores | tojson }}'
+        data-estado-porcs='{{ dona_estado.porcentajes | tojson }}'
+        data-contrato-labels='{{ dona_contrato.labels | tojson }}'
+        data-contrato-valores='{{ dona_contrato.valores | tojson }}'
+        data-contrato-porcs='{{ dona_contrato.porcentajes | tojson }}'
+        data-salario-labels='{{ barras_salario_dept.labels | tojson }}'
+        data-salario-valores='{{ barras_salario_dept.valores | tojson }}'
+        data-genero-labels='{{ dona_genero.labels | tojson }}'
+        data-genero-valores='{{ dona_genero.valores | tojson }}'
+        data-genero-porcs='{{ dona_genero.porcentajes | tojson }}'
+        data-educ-labels='{{ barras_nivel_educativo.labels | tojson }}'
+        data-educ-valores='{{ barras_nivel_educativo.valores | tojson }}'
+        style="display:none">
+    </div>
+
+    <!-- JS: Construccion de las graficas con Chart.js -->
+    <script>
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+            fetch('/api/check-session', { method: 'GET', credentials: 'include' })
+                .then(res => {
+                    if (res.status === 401 || res.redirected) {
+                        window.location.replace('/login');
+                    }
+                })
+                .catch(() => window.location.replace('/login'));
+        }
+    });
+</script>
+
+
+
+
+    <script>
+        const d = document.getElementById("chart-data").dataset;
+
+        const estadoLabels  = JSON.parse(d.estadoLabels);
+        const estadoValores = JSON.parse(d.estadoValores);
+        const estadoPorcs   = JSON.parse(d.estadoPorcs);
+
+        const contratoLabels  = JSON.parse(d.contratoLabels);
+        const contratoValores = JSON.parse(d.contratoValores);
+        const contratoPorcs   = JSON.parse(d.contratoPorcs);
+
+        const salarioLabels  = JSON.parse(d.salarioLabels);
+        const salarioValores = JSON.parse(d.salarioValores);
+
+        const generoLabels  = JSON.parse(d.generoLabels);
+        const generoValores = JSON.parse(d.generoValores);
+        const generoPorcs   = JSON.parse(d.generoPorcs);
+
+        const educLabels  = JSON.parse(d.educLabels);
+        const educValores = JSON.parse(d.educValores);
+
+
+        const coloresEstado   = ["#29B6F6","#78909C","#66BB6A","#FFF176","#EF9A9A"];
+
+        
+        const coloresContrato = ["#FF7043","#AB47BC","#26C6DA","#66BB6A","#FFA726","#EC407A"];
+
+        
+        const coloresGenero   = ["#AB47BC","#EC407A","#29B6F6"];
+
+        
+        const colorBarra      = "#29B6F6";
+
+
+        
+        function buildLegend(containerId, labels, porcs, colors) {
+            const container = document.getElementById(containerId);
+            labels.forEach((label, i) => {
+                const item = document.createElement("div");
+                item.className = "legend-item";
+                item.innerHTML = `
+                    <div class="legend-color" style="background:${colors[i % colors.length]}"></div>
+                    <span>${label}<br><strong>${porcs[i].toFixed(1)}%</strong></span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        
+        buildLegend("legend-estado",   estadoLabels,   estadoPorcs,   coloresEstado);
+        buildLegend("legend-contrato", contratoLabels, contratoPorcs, coloresContrato);
+        buildLegend("legend-genero",   generoLabels,   generoPorcs,   coloresGenero);
+
+
+
+        Chart.defaults.animation = false;
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+
+
+        
+        new Chart(document.getElementById("donaEstado"), {
+            type: "doughnut",
+            data: {
+                labels: estadoLabels,
+                datasets: [{
+                    data: estadoValores,
+                    backgroundColor: coloresEstado,
+                    borderWidth: 2,
+                    borderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: "60%",
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            
+                            label: (ctx) => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}`
+                        }
+                    }
+                }
+            }
+        });
+
+        
+        new Chart(document.getElementById("donaContrato"), {
+            type: "doughnut",
+            data: {
+                labels: contratoLabels,
+                datasets: [{
+                    data: contratoValores,
+                    backgroundColor: coloresContrato,
+                    borderWidth: 2,
+                    borderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: "60%",
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}`
+                        }
+                    }
+                }
+            }
+        });
+
+        
+        new Chart(document.getElementById("barrasSalario"), {
+            type: "bar",
+            data: {
+                labels: salarioLabels,
+                datasets: [{
+                    label: "Salario promedio (COP)",
+                    data: salarioValores,
+                    backgroundColor: colorBarra,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            
+                            label: (ctx) => {
+                                const val = ctx.parsed.x;
+                                if (val >= 1_000_000) return ` $${(val/1_000_000).toFixed(1)}M`;
+                                if (val >= 1_000)     return ` $${(val/1_000).toFixed(0)}K`;
+                                return ` $${val}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: {
+                            
+                            callback: (val) => {
+                                if (val >= 1_000_000) return `$${(val/1_000_000).toFixed(0)}M`;
+                                if (val >= 1_000)     return `$${(val/1_000).toFixed(0)}K`;
+                                return val;
+                            },
+                            font: { size: 11 }
+                        }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        
+        new Chart(document.getElementById("donaGenero"), {
+            type: "doughnut",
+            data: {
+                labels: generoLabels,
+                datasets: [{
+                    data: generoValores,
+                    backgroundColor: coloresGenero,
+                    borderWidth: 2,
+                    borderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: "60%",
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}`
+                        }
+                    }
+                }
+            }
+        });
+
+        
+        new Chart(document.getElementById("barrasEducativo"), {
+            type: "bar",
+            data: {
+                labels: educLabels,
+                datasets: [{
+                    label: "Empleados",
+                    data: educValores,
+                    backgroundColor: colorBarra,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.parsed.y.toLocaleString()} empleados`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            
+                            callback: function(val) {
+                                const label = this.getLabelForValue(val);
+                                return label.length > 6 ? label.slice(0, 6) + "." : label;
+                            },
+                            font: { size: 11 }
+                        }
+                    },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: {
+                            
+                            callback: (val) => val >= 1000 ? `${(val/1000).toFixed(0)}K` : val,
+                            font: { size: 11 }
+                        }
+                    }
+                }
+            }
+        });
+
+    </script>
+
+
+
+
+
+
+
+
+    <!-- ── Botón flotante del agente ── -->
+<button id="btn-agente" onclick="toggleChat()" title="Asistente">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" width="26" height="26">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+</button>
+
+<!-- ── Panel del chat ── -->
+<div id="chat-panel" style="display:none">
+    <div id="chat-header">
+        <span>Asistente HR</span>
+        <button onclick="toggleChat()" id="btn-cerrar">✕</button>
+    </div>
+    <div id="chat-messages">
+        <div class="msg bot">Hola 👋 Puedes preguntarme sobre empleados, salarios, departamentos y más.</div>
+    </div>
+    <div id="chat-input-row">
+        <input id="chat-input" type="text" placeholder="Escribe tu pregunta..."
+                onkeydown="if(event.key==='Enter') enviar()">
+        <button onclick="enviar()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+        </button>
+    </div>
+</div>
+
+<style>
+#btn-agente {
+    position: fixed; bottom: 28px; right: 28px;
+    width: 56px; height: 56px;
+    background: #1976D2; border: none; border-radius: 50%;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(25,118,210,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; transition: background 0.2s;
+}
+#btn-agente:hover { background: #1565C0; }
+
+#chat-panel {
+    position: fixed; bottom: 96px; right: 28px;
+    width: 340px; background: white;
+    border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    display: flex; flex-direction: column; z-index: 998;
+    overflow: hidden; border: 1px solid #e0e0e0;
+    max-height: 480px;
+}
+#chat-header {
+    background: #1976D2; color: white;
+    padding: 14px 18px; font-weight: 700; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+#btn-cerrar {
+    background: none; border: none; color: white;
+    font-size: 16px; cursor: pointer; padding: 0 4px;
+}
+#chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    min-height: 280px;
+}
+.msg { max-width: 88%; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+.msg.bot { background: #f0f4ff; color: #1a1a1a; align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.user { background: #1976D2; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg.typing { color: #999; font-style: italic; }
+
+#chat-input-row {
+    display: flex; gap: 8px; padding: 12px;
+    border-top: 1px solid #f0f0f0;
+}
+#chat-input {
+    flex: 1; border: 1px solid #ddd; border-radius: 20px;
+    padding: 9px 14px; font-size: 13px; outline: none;
+    font-family: inherit;
+}
+#chat-input:focus { border-color: #1976D2; }
+#chat-input-row button {
+    width: 38px; height: 38px; min-width: 38px;
+    background: #1976D2; border: none; border-radius: 50%;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    margin-top: 0; padding: 0; transition: background 0.2s;
+}
+#chat-input-row button:hover { background: #1565C0; }
+</style>
+
+<script>
+function toggleChat() {
+    const panel = document.getElementById('chat-panel');
+    panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+    if (panel.style.display === 'flex') {
+        document.getElementById('chat-input').focus();
+    }
+}
+
+async function enviar() {
+    const input = document.getElementById('chat-input');
+    const pregunta = input.value.trim();
+    if (!pregunta) return;
+
+    const messages = document.getElementById('chat-messages');
+
+    // Mensaje del usuario
+    const userMsg = document.createElement('div');
+    userMsg.className = 'msg user';
+    userMsg.textContent = pregunta;
+    messages.appendChild(userMsg);
+    input.value = '';
+
+    // Indicador "escribiendo..."
+    const typing = document.createElement('div');
+    typing.className = 'msg bot typing';
+    typing.textContent = 'Analizando...';
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+        const res = await fetch('/api/agente', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ pregunta })
+        });
+        const data = await res.json();
+        typing.remove();
+
+        const botMsg = document.createElement('div');
+        botMsg.className = 'msg bot';
+        botMsg.textContent = data.respuesta;
+        messages.appendChild(botMsg);
+    } catch {
+        typing.textContent = 'Error al conectar con el servidor.';
+    }
+
+    messages.scrollTop = messages.scrollHeight;
+}
+</script>
+
+
+
+</body>
+</html>

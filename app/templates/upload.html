@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subir Base de Datos - HR Analytics</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 900px;
+            padding: 50px 60px;
+        }
+
+        
+        .header {
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #e8e8e8;
+            margin-bottom: 50px;
+        }
+
+        
+        .main-title {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 15px;
+        }
+
+        .main-subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .main-subtitle.last {
+            margin-bottom: 40px;
+        }
+
+        
+        .welcome {
+            text-align: center;
+            background: #E3F2FD;
+            color: #1565C0;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin: 0 auto 30px;
+            max-width: 400px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 13px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+    
+        .error-zone {
+            background: #fff5f5;
+            border: 2px dashed #e57373;
+            border-radius: 16px;
+            padding: 50px 30px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .error-icon-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border: 3px solid #e57373;
+            border-radius: 50%;
+            margin-bottom: 20px;
+        }
+
+        .error-icon-circle svg {
+            width: 40px;
+            height: 40px;
+            stroke: #e57373;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .error-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #d32f2f;
+            margin-bottom: 30px;
+        }
+
+        .error-divider {
+            height: 1px;
+            background: #ffcdd2;
+            margin: 25px 0;
+        }
+
+        .error-message {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .error-message.small {
+            color: #999;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        .error-retry-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: #d32f2f;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 20px;
+            font-family: inherit;
+            transition: opacity 0.2s;
+            text-decoration: none;
+        }
+
+        .error-retry-btn:hover {
+            opacity: 0.7;
+        }
+
+        .error-retry-btn svg {
+            width: 22px;
+            height: 22px;
+            stroke: #d32f2f;
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .analyze-btn-disabled {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: #f0f0f0;
+            color: #aaa;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            cursor: not-allowed;
+            margin-bottom: 25px;
+            font-family: inherit;
+        }
+
+        .drop-zone {
+            background: #f7f7f7;
+            border: 1px solid #e0e0e0;
+            border-radius: 16px;
+            padding: 50px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+
+        .drop-zone:hover {
+            background: #f0f0f0;
+            border-color: #ccc;
+        }
+
+        .drop-zone.dragover {
+            background: #e8f0fe;
+            border-color: #1976D2;
+            border-style: dashed;
+        }
+
+        .drop-zone-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone-icon svg {
+            width: 40px;
+            height: 40px;
+            stroke: #555;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .drop-zone-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .drop-zone-text {
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 18px;
+        }
+
+        .formats-badge {
+            display: inline-block;
+            background: #e8e8e8;
+            color: #666;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .file-selected {
+            background: #e8f5e9;
+            border-radius: 10px;
+            padding: 14px 20px;
+            margin-top: -15px;
+            margin-bottom: 25px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #2e7d32;
+        }
+
+        .file-selected.show {
+            display: flex;
+        }
+
+        .file-selected .file-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-selected .remove-file {
+            background: none;
+            border: none;
+            color: #c00;
+            cursor: pointer;
+            font-size: 20px;
+            padding: 0 8px;
+            line-height: 1;
+        }
+
+        
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 0;
+            border-top: 1px solid #e8e8e8;
+            border-bottom: 1px solid #e8e8e8;
+            margin-bottom: 25px;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+            border-right: 1px solid #e8e8e8;
+            padding: 0 15px;
+        }
+
+        .step:last-child {
+            border-right: none;
+        }
+
+        
+        .primary-btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: #0066ff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            transition: background 0.2s;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 25px;
+            font-family: inherit;
+        }
+
+        .primary-btn:hover {
+            background: #0052cc;
+        }
+
+        .primary-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .current-file {
+            background: linear-gradient(135deg, #E3F2FD, #BBDEFB);
+            border-left: 4px solid #1976D2;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .current-file-header {
+            color: #1565C0;
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 14px;
+        }
+
+        .current-file-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 14px;
+            color: #555;
+        }
+
+
+        .footer-nav {
+            display: flex;
+            justify-content: space-between;
+            padding-top: 25px;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .footer-nav a {
+            flex: 1;
+            text-align: center;
+            color: #999;
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+            padding: 5px 10px;
+        }
+
+        .footer-nav a:hover {
+            color: #1976D2;
+        }
+
+        .replace-section {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .replace-section-title {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .secondary-btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: white;
+            color: #0066ff;
+            border: 2px solid #0066ff;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            transition: all 0.2s;
+            margin-top: 15px;
+            margin-bottom: 25px;
+            font-family: inherit;
+        }
+
+        .secondary-btn:hover {
+            background: #f0f7ff;
+        }
+
+        .secondary-btn:disabled {
+            background: #f5f5f5;
+            color: #ccc;
+            border-color: #e0e0e0;
+            cursor: not-allowed;
+        }
+
+        .logout-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #999;
+            font-size: 12px;
+            text-decoration: none;
+        }
+
+        .logout-link:hover {
+            color: #c00;
+        }
+
+        
+        @media (max-width: 768px) {
+            body { padding: 15px; }
+            .card { padding: 30px 25px; }
+            .main-title { font-size: 24px; }
+            .steps { flex-direction: column; gap: 10px; }
+            .step {
+                border-right: none;
+                border-bottom: 1px solid #e8e8e8;
+                padding: 10px 0;
+            }
+            .step:last-child { border-bottom: none; }
+            .footer-nav { flex-direction: column; gap: 12px; }
+            .current-file-info { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+
+        <div class="header">HR ANALYTICS</div>
+
+        {% if existing_file %}
+
+            <h1 class="main-title">Tu base de datos</h1>
+            <p class="main-subtitle">Información de tu archivo actual</p>
+            <p class="main-subtitle last">Ya puedes acceder a tus reportes y estadísticas.</p>
+
+            <div class="welcome">
+                Hola de nuevo, <strong>{{ username }}</strong>
+            </div>
+
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+
+            <div class="current-file">
+                <div class="current-file-header">Archivo cargado correctamente</div>
+                <div class="current-file-info">
+                    <div><strong>Nombre:</strong> {{ file_name }}</div>
+                    <div><strong>Tamaño:</strong> {{ file_size }}</div>
+                    <div><strong>Fecha:</strong> {{ file_date }}</div>
+                    <div><strong>Tipo:</strong> Excel</div>
+                </div>
+            </div>
+
+            <div class="steps">
+                <div class="step">01 — Sube tu archivo ✓</div>
+                <div class="step">02 — Analiza los datos</div>
+                <div class="step">03 — Explora reportes</div>
+            </div>
+
+            <a href="/dashboard" class="primary-btn">Ir al Dashboard</a>
+
+            <div class="replace-section">
+                <p class="replace-section-title">¿Quieres cambiar el archivo?</p>
+                
+                <form action="/upload" method="post" enctype="multipart/form-data" id="upload-form">
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-icon">
+                            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <div class="drop-zone-title">Arrastra el nuevo archivo aquí</div>
+                        <div class="drop-zone-text">o haz clic para seleccionarlo</div>
+                        <div class="formats-badge">.xlsx · .xls</div>
+                    </div>
+                    
+                    <input type="file" name="file" id="file-input" accept=".xlsx,.xls">
+                    
+                    <div class="file-selected" id="file-selected">
+                        <div class="file-info">
+                            <span id="file-name-display"></span>
+                            <span id="file-size-display" style="color: #777;"></span>
+                        </div>
+                        <button type="button" class="remove-file" id="remove-file" title="Quitar archivo">✕</button>
+                    </div>
+                    
+                    <button type="submit" class="secondary-btn" id="submit-btn" disabled>
+                        Reemplazar archivo
+                    </button>
+                </form>
+            </div>
+
+            <div class="footer-nav">
+                <a href="/clientes">Vista trabajadores</a>
+                <a href="/departamentos">Vista departamentos</a>
+                <a href="/dashboard">Dashboard global</a>
+            </div>
+
+        {% elif error_type == "extension" %}
+
+            <h1 class="main-title">Carga tu base de datos</h1>
+            <p class="main-subtitle">Sube tu hoja de cálculo para generar estadísticas automáticas por trabajadores,</p>
+            <p class="main-subtitle last">departamentos y dashboard global.</p>
+
+            <div class="error-zone">
+                <div class="error-icon-circle">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                    </svg>
+                </div>
+                <div class="error-title">No se pudo cargar el archivo</div>
+                
+                <div class="error-divider"></div>
+                
+                <p class="error-message">Por favor intenta subir el archivo nuevamente.</p>
+                <p class="error-message small">Asegúrate de que sea .xlsx o .xls</p>
+                
+                <a href="/upload" class="error-retry-btn">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <polyline points="1 4 1 10 7 10"/>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                    </svg>
+                    Volver a subir
+                </a>
+            </div>
+
+            <button class="analyze-btn-disabled" disabled>
+                Analizar base de datos ↗
+            </button>
+
+            <div class="footer-nav">
+                <a href="/clientes">Vista trabajadores</a>
+                <a href="/departamentos">Vista departamentos</a>
+                <a href="/dashboard">Dashboard global</a>
+            </div>
+
+        {% else %}
+
+            <h1 class="main-title">Bienvenido a HR Analytics</h1>
+            <p class="main-subtitle">Para comenzar, sube tu base de datos de empleados.</p>
+            <p class="main-subtitle last">Sin datos cargados, las vistas no estarán disponibles.</p>
+
+            <div class="welcome">
+                Bienvenido, <strong>{{ username }}</strong>
+            </div>
+
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+
+            <form action="/upload" method="post" enctype="multipart/form-data" id="upload-form">
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-zone-icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="drop-zone-title">Arrastra tu archivo aquí</div>
+                    <div class="drop-zone-text">o haz clic para seleccionarlo</div>
+                    <div class="formats-badge">.xlsx · .xls</div>
+                </div>
+                
+                <input type="file" name="file" id="file-input" accept=".xlsx,.xls">
+                
+                <div class="file-selected" id="file-selected">
+                    <div class="file-info">
+                        <span id="file-name-display"></span>
+                        <span id="file-size-display" style="color: #777;"></span>
+                    </div>
+                    <button type="button" class="remove-file" id="remove-file" title="Quitar archivo">✕</button>
+                </div>
+
+                <div class="steps">
+                    <div class="step">01 — Sube tu archivo</div>
+                    <div class="step">02 — Analiza los datos</div>
+                    <div class="step">03 — Explora reportes</div>
+                </div>
+
+                <button type="submit" class="primary-btn" id="submit-btn" disabled>
+                    Subir base de datos
+                </button>
+            </form>
+
+            <div class="footer-nav">
+                <a href="/clientes">Vista trabajadores</a>
+                <a href="/departamentos">Vista departamentos</a>
+                <a href="/dashboard">Dashboard global</a>
+            </div>
+
+        {% endif %}
+
+        <a href="/logout" class="logout-link">Cerrar sesión</a>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const fileSelected = document.getElementById('file-selected');
+const fileNameDisplay = document.getElementById('file-name-display');
+const fileSizeDisplay = document.getElementById('file-size-display');
+const removeFileBtn = document.getElementById('remove-file');
+const submitBtn = document.getElementById('submit-btn');
+
+if (dropZone && fileInput) {
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function showSelectedFile(file) {
+        fileNameDisplay.textContent = file.name;
+        fileSizeDisplay.textContent = `(${formatFileSize(file.size)})`;
+        fileSelected.classList.add('show');
+        submitBtn.disabled = false;
+    }
+
+    function clearFile() {
+        fileInput.value = '';
+        fileSelected.classList.remove('show');
+        submitBtn.disabled = true;
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) showSelectedFile(file);
+    });
+
+    removeFileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearFile();
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        
+        const file = e.dataTransfer.files[0];
+        if (file) {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
+            
+            showSelectedFile(file);
+        }
+    });
+}
+    </script>
+</body>
+</html>

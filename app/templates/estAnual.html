@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas Anuales - RH Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-content {
+            flex: 1;
+            padding: 30px 40px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ── Encabezado ── */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
+        }
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+        .page-header p { font-size: 13px; color: #888; }
+
+        .btn-volver {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            color: #1976D2;
+            border: 2px solid #1976D2;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .btn-volver svg {
+            width: 18px; height: 18px;
+            stroke: currentColor; fill: none; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
+        .btn-volver:hover { background: #1976D2; color: white; }
+
+        /* ── KPIs ── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px 24px;
+        }
+        .kpi-label {
+            font-size: 12px; color: #888; font-weight: 600;
+            letter-spacing: 0.5px; margin-bottom: 10px; text-transform: uppercase;
+        }
+        .kpi-value { font-size: 28px; font-weight: 700; color: #1a1a1a; }
+
+        /* ── Cards ── */
+        .chart-card-full {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .chart-title {
+            font-size: 14px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px;
+        }
+        .chart-subtitle {
+            font-size: 12px; color: #999; margin-bottom: 20px;
+        }
+
+        /* ── Wrappers canvas ── */
+        .bar-wrapper-lg  { position: relative; height: 340px; }
+        .line-wrapper-lg { position: relative; height: 300px; }
+        .bar-wrapper-md  { position: relative; height: 280px; }
+
+        @media (max-width: 900px) {
+            .page-content { padding: 20px; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 500px) {
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+            .kpi-value { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    {% include "navbar.html" %}
+
+    <div class="page-content">
+
+        <!-- Encabezado -->
+        <div class="page-header">
+            <div>
+                <h1>Resumen de actividad anual</h1>
+                <p>Resumen de Métricas y analítica de los departamentos de la empresa.</p>
+            </div>
+            <a href="/departamentos" class="btn-volver">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Volver
+            </a>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Primer ingreso</div>
+                <div class="kpi-value">{{ kpis.primer_ingreso }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Último ingreso</div>
+                <div class="kpi-value">{{ kpis.ultimo_ingreso }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Promedio anual</div>
+                <div class="kpi-value">{{ kpis.promedio_anual }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Año más activo</div>
+                <div class="kpi-value">{{ kpis.anio_mas_activo }}</div>
+            </div>
+        </div>
+
+        <!-- Ingresos por año -->
+        <div class="chart-card-full">
+            <div class="chart-title">{{ por_anio.titulo }}</div>
+            <div class="bar-wrapper-lg">
+                <canvas id="barAnio"></canvas>
+            </div>
+        </div>
+
+        <!-- Crecimiento acumulado -->
+        <div class="chart-card-full">
+            <div class="chart-title">{{ acumulado.titulo }}</div>
+            <div class="chart-subtitle">Total de empleados activos al cierre de cada año</div>
+            <div class="line-wrapper-lg">
+                <canvas id="lineAcumulado"></canvas>
+            </div>
+        </div>
+
+        <!-- Distribución por mes -->
+        <div class="chart-card-full">
+            <div class="chart-title">Distribución de ingresos por mes del año</div>
+            <div class="chart-subtitle">Todos los años combinados — estacionalidad de contratación</div>
+            <div class="bar-wrapper-md">
+                <canvas id="barMes"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Data bridge -->
+    <div id="anual-data"
+        data-anio-labels='{{ por_anio.labels | tojson }}'
+        data-anio-valores='{{ por_anio.valores | tojson }}'
+        data-acum-labels='{{ acumulado.labels | tojson }}'
+        data-acum-valores='{{ acumulado.valores | tojson }}'
+        data-mes-labels='{{ por_mes.labels | tojson }}'
+        data-mes-valores='{{ por_mes.valores | tojson }}'
+        data-mes-pico='{{ por_mes.mes_pico }}'
+        style="display:none">
+    </div>
+
+    <script>
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+            fetch('/api/check-session', { method: 'GET', credentials: 'include' })
+                .then(res => { if (res.status === 401 || res.redirected) window.location.replace('/login'); })
+                .catch(() => window.location.replace('/login'));
+        }
+    });
+    </script>
+
+    <script>
+        const d = document.getElementById("anual-data").dataset;
+
+        const anioLabels  = JSON.parse(d.anioLabels);
+        const anioValores = JSON.parse(d.anioValores);
+        const acumLabels  = JSON.parse(d.acumLabels);
+        const acumValores = JSON.parse(d.acumValores);
+        const mesLabels   = JSON.parse(d.mesLabels);
+        const mesValores  = JSON.parse(d.mesValores);
+        const mesPico     = parseInt(d.mesPico);
+
+        const colorAzul    = "#29B6F6";
+        const colorNaranja = "#FF7043";
+        const colorVerde   = "#26A69A";
+
+        Chart.defaults.animation = false;
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+
+        /* ── Ingresos por año ── */
+        new Chart(document.getElementById("barAnio"), {
+            type: "bar",
+            data: {
+                labels: anioLabels,
+                datasets: [{
+                    data: anioValores,
+                    backgroundColor: colorAzul,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} ingresos` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        /* ── Crecimiento acumulado (línea verde) ── */
+        new Chart(document.getElementById("lineAcumulado"), {
+            type: "line",
+            data: {
+                labels: acumLabels,
+                datasets: [{
+                    data: acumValores,
+                    borderColor: colorVerde,
+                    backgroundColor: "rgba(38,166,154,0.08)",
+                    borderWidth: 2.5,
+                    pointBackgroundColor: colorVerde,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} empleados acumulados` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: {
+                            callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v,
+                            font: { size: 11 }
+                        }
+                    }
+                }
+            }
+        });
+
+        /* ── Distribución por mes (barra naranja = mes pico) ── */
+        const coloresMes = mesValores.map((_, i) => i === mesPico ? colorNaranja : colorAzul);
+
+        new Chart(document.getElementById("barMes"), {
+            type: "bar",
+            data: {
+                labels: mesLabels,
+                datasets: [{
+                    data: mesValores,
+                    backgroundColor: coloresMes,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} ingresos` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

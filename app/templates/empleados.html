@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empleados - RH Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-content {
+            flex: 1;
+            padding: 30px 40px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ── Encabezado ── */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 28px;
+        }
+        .page-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+        .page-header p { font-size: 13px; color: #888; }
+
+        .btn-actualizar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            color: #1976D2;
+            border: 2px solid #1976D2;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .btn-actualizar svg {
+            width: 18px; height: 18px;
+            stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round;
+        }
+        .btn-actualizar:hover { background: #1976D2; color: white; }
+
+        /* ── KPIs ── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px 24px;
+        }
+        .kpi-label {
+            font-size: 12px; color: #888; font-weight: 600;
+            letter-spacing: 0.5px; margin-bottom: 10px; text-transform: uppercase;
+        }
+        .kpi-value { font-size: 28px; font-weight: 700; color: #1a1a1a; }
+
+        /* ── Cards genéricas ── */
+        .chart-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .chart-title {
+            font-size: 14px; font-weight: 700; color: #1a1a1a; margin-bottom: 20px;
+        }
+
+        /* ── Fila 2 columnas ── */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        /* ── Dona ── */
+        .dona-container { display: flex; align-items: center; gap: 20px; }
+        .dona-legend { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555; }
+        .legend-color { width: 14px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+        .dona-canvas-wrapper {
+            flex: 1; display: flex; justify-content: center; max-height: 200px;
+        }
+        .dona-canvas-wrapper canvas { max-width: 200px !important; max-height: 200px !important; }
+
+        /* ── Barras con altura fija ── */
+        .bar-wrapper-md  { position: relative; height: 260px; }
+        .bar-wrapper-sm  { position: relative; height: 220px; }
+        .bar-wrapper-lg  { position: relative; height: 300px; }
+
+        /* ── Fila EPS + AFP ── */
+        .charts-row-eps {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        /* ── Banco full width ── */
+        .chart-card-full {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .page-content { padding: 20px; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-row, .charts-row-eps { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 500px) {
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+            .kpi-value { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    {% include "navbar.html" %}
+
+    <div class="page-content">
+
+        <!-- Encabezado -->
+        <div class="page-header">
+            <div>
+                <h1>Estadísticas de Empleados</h1>
+                <p>Resumen de métricas y analytics de los Empleados</p>
+            </div>
+            <a href="/upload" class="btn-actualizar">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <polyline points="1 4 1 10 7 10"/>
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                </svg>
+                Actualizar CSV
+            </a>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Edad Promedio</div>
+                <div class="kpi-value">{{ kpis.edad_promedio }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Rango de edad</div>
+                <div class="kpi-value">{{ kpis.rango_edad }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Salario mín/máx</div>
+                <div class="kpi-value">{{ kpis.rango_salario }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Con aux. transporte</div>
+                <div class="kpi-value">{{ kpis.pct_aux_transporte }}</div>
+            </div>
+        </div>
+
+        <!-- Distribución edad + Estado Civil -->
+        <div class="charts-row">
+            <div class="chart-card">
+                <div class="chart-title">Distribución de edad (grupos)</div>
+                <div class="bar-wrapper-md">
+                    <canvas id="barEdad"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Estado Civil</div>
+                <div class="dona-container">
+                    <div class="dona-legend" id="legend-civil"></div>
+                    <div class="dona-canvas-wrapper">
+                        <canvas id="donaCivil"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Número de hijos + Antigüedad -->
+        <div class="charts-row">
+            <div class="chart-card">
+                <div class="chart-title">Número de Hijos</div>
+                <div class="bar-wrapper-md">
+                    <canvas id="barHijos"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Antigüedad en años (grupos)</div>
+                <div class="bar-wrapper-md">
+                    <canvas id="barAntiguedad"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- EPS + AFP -->
+        <div class="charts-row-eps">
+            <div class="chart-card">
+                <div class="chart-title">EPS</div>
+                <div class="bar-wrapper-lg">
+                    <canvas id="barEps"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">AFP</div>
+                <div class="dona-container" style="height:100%; align-items:center; justify-content:center; flex-direction:column; gap:16px;">
+                    <div class="dona-legend" id="legend-afp" style="flex-direction:row; flex-wrap:wrap; gap:10px; justify-content:center;"></div>
+                    <div class="dona-canvas-wrapper" style="max-height:220px;">
+                        <canvas id="donaAfp"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Banco -->
+        <div class="chart-card-full">
+            <div class="chart-title">Banco</div>
+            <div class="bar-wrapper-md">
+                <canvas id="barBanco"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Data bridge Jinja2 → JS -->
+    <div id="emp-data"
+        data-edad-labels='{{ dist_edad.labels | tojson }}'
+        data-edad-valores='{{ dist_edad.valores | tojson }}'
+
+        data-civil-labels='{{ estado_civil.labels | tojson }}'
+        data-civil-valores='{{ estado_civil.valores | tojson }}'
+        data-civil-porcs='{{ estado_civil.porcentajes | tojson }}'
+
+        data-hijos-labels='{{ hijos.labels | tojson }}'
+        data-hijos-valores='{{ hijos.valores | tojson }}'
+
+        data-ant-labels='{{ antiguedad.labels | tojson }}'
+        data-ant-valores='{{ antiguedad.valores | tojson }}'
+
+        data-eps-labels='{{ eps.labels | tojson }}'
+        data-eps-valores='{{ eps.valores | tojson }}'
+
+        data-afp-labels='{{ afp.labels | tojson }}'
+        data-afp-valores='{{ afp.valores | tojson }}'
+        data-afp-porcs='{{ afp.porcentajes | tojson }}'
+
+        data-banco-labels='{{ banco.labels | tojson }}'
+        data-banco-labels-full='{{ banco.labels_full | tojson }}'
+        data-banco-valores='{{ banco.valores | tojson }}'
+        style="display:none">
+    </div>
+
+    <!-- Verificación de sesión en back/forward -->
+    <script>
+    window.addEventListener('pageshow', function(e) {
+        if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+            fetch('/api/check-session', { method: 'GET', credentials: 'include' })
+                .then(res => { if (res.status === 401 || res.redirected) window.location.replace('/login'); })
+                .catch(() => window.location.replace('/login'));
+        }
+    });
+    </script>
+
+    <script>
+        const d = document.getElementById("emp-data").dataset;
+
+        const edadLabels    = JSON.parse(d.edadLabels);
+        const edadValores   = JSON.parse(d.edadValores);
+
+        const civilLabels   = JSON.parse(d.civilLabels);
+        const civilValores  = JSON.parse(d.civilValores);
+        const civilPorcs    = JSON.parse(d.civilPorcs);
+
+        const hijosLabels   = JSON.parse(d.hijosLabels);
+        const hijosValores  = JSON.parse(d.hijosValores);
+
+        const antLabels     = JSON.parse(d.antLabels);
+        const antValores    = JSON.parse(d.antValores);
+
+        const epsLabels     = JSON.parse(d.epsLabels);
+        const epsValores    = JSON.parse(d.epsValores);
+
+        const afpLabels     = JSON.parse(d.afpLabels);
+        const afpValores    = JSON.parse(d.afpValores);
+        const afpPorcs      = JSON.parse(d.afpPorcs);
+
+        const bancoLabels     = JSON.parse(d.bancoLabels);
+        const bancoLabelsFull = JSON.parse(d.bancoLabelsFull);
+        const bancoValores    = JSON.parse(d.bancoValores);
+
+        /* ── Paleta de colores ── */
+        const colorBarra   = "#29B6F6";
+        const colorBarraRojo = "#EF5350";
+
+        const coloresCivil = ["#AB47BC","#FF7043","#FFCA28","#EC407A","#26C6DA"];
+        const coloresAfp   = ["#29B6F6","#EF5350","#AB47BC","#7E57C2"];
+
+        /* ── Helper: construir leyenda de dona ── */
+        function buildLegend(containerId, labels, porcs, colors) {
+            const container = document.getElementById(containerId);
+            labels.forEach((label, i) => {
+                const item = document.createElement("div");
+                item.className = "legend-item";
+                item.innerHTML = `
+                    <div class="legend-color" style="background:${colors[i % colors.length]}"></div>
+                    <span>${label}<br><strong>${porcs[i].toFixed(1)}%</strong></span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        buildLegend("legend-civil", civilLabels, civilPorcs, coloresCivil);
+        buildLegend("legend-afp",   afpLabels,   afpPorcs,   coloresAfp);
+
+        Chart.defaults.animation = false;
+        Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+
+        /* ── Distribución de edad ── */
+        new Chart(document.getElementById("barEdad"), {
+            type: "bar",
+            data: {
+                labels: edadLabels,
+                datasets: [{ data: edadValores, backgroundColor: colorBarra, borderRadius: 4 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} empleados` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}K` : v, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        /* ── Estado Civil (dona) ── */
+        new Chart(document.getElementById("donaCivil"), {
+            type: "doughnut",
+            data: {
+                labels: civilLabels,
+                datasets: [{ data: civilValores, backgroundColor: coloresCivil, borderWidth: 2, borderColor: "#fff" }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: true, cutout: "60%",
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}` } }
+                }
+            }
+        });
+
+        /* ── Número de hijos ── */
+        new Chart(document.getElementById("barHijos"), {
+            type: "bar",
+            data: {
+                labels: hijosLabels,
+                datasets: [{ data: hijosValores, backgroundColor: colorBarra, borderRadius: 4 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} empleados` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}K` : v, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        /* ── Antigüedad ── */
+        new Chart(document.getElementById("barAntiguedad"), {
+            type: "bar",
+            data: {
+                labels: antLabels,
+                datasets: [{ data: antValores, backgroundColor: colorBarra, borderRadius: 4 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString()} empleados` } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}K` : v, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        /* ── EPS (barras horizontales rojas) ── */
+        new Chart(document.getElementById("barEps"), {
+            type: "bar",
+            data: {
+                labels: epsLabels,
+                datasets: [{ data: epsValores, backgroundColor: colorBarraRojo, borderRadius: 4 }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toLocaleString()} empleados` } }
+                },
+                scales: {
+                    x: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}K` : v, font: { size: 11 } }
+                    },
+                    y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                }
+            }
+        });
+
+        /* ── AFP (dona) ── */
+        new Chart(document.getElementById("donaAfp"), {
+            type: "doughnut",
+            data: {
+                labels: afpLabels,
+                datasets: [{ data: afpValores, backgroundColor: coloresAfp, borderWidth: 2, borderColor: "#fff" }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: true, cutout: "60%",
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}` } }
+                }
+            }
+        });
+
+        /* ── Banco ── */
+        new Chart(document.getElementById("barBanco"), {
+            type: "bar",
+            data: {
+                labels: bancoLabels,
+                datasets: [{ data: bancoValores, backgroundColor: colorBarra, borderRadius: 4 }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: items => bancoLabelsFull[items[0].dataIndex],
+                            label: ctx  => ` ${ctx.parsed.y.toLocaleString()} empleados`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                    y: {
+                        grid: { color: "#f0f0f0" },
+                        ticks: { callback: v => v >= 1000 ? `${(v/1000).toFixed(0)}K` : v, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
